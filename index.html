@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora revisional bancária</title>
+<meta name="claude:search" content="Calculadora revisional bancária para advogados: compara a taxa de juros do contrato com a taxa média de mercado do Banco Central, recalcula a parcela pelos métodos Price ou Gauss e exclui tarifas financiadas. Mostra o valor pago a maior, em dobro e atualizado, e um demonstrativo parcela a parcela para copiar na petição. Tem também uma aba de negociação do Pronampe, que simula alongamento com carência, confere o teto Selic mais 6% e calcula acordo com desconto após a honra do FGO.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5a6673,#9aa6b2);--line:light-dark(#e3e7ec,#26303a);--panel:light-dark(#f5f7f9,#172029);--slate:light-dark(#3d5566,#8fb0c4);--yel:#ffd84a;--yink:#101418;--red:light-dark(#c4321f,#ff7a66);--ok:light-dark(#1f6e4a,#6fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding-block:28px 22px}
+header h1{font-size:clamp(30px,4.4vw,46px);font-weight:800;letter-spacing:-.02em}
+header p{margin:8px 0 0;color:var(--mut);max-width:62ch}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:hover{border-color:var(--slate)}
+</style>
+<header><div class="wrap">
+  <div>
+    <h1 id="hT">Revisional bancária</h1>
+    <p id="hP">Compare a taxa do contrato com a média do Bacen, retire tarifas indevidas e veja quanto o cliente pagou a mais, parcela a parcela.</p>
+  </div>
+  <div class="acts">
+    <button class="btn" id="bReset" type="button">Limpar</button>
+    <button class="btn" id="bSample" type="button">Exemplo</button>
+  </div>
+</div>
+<nav class="wrap tabs" role="tablist">
+  <a href="#revisional" id="tbRev" role="tab">Revisional</a>
+  <a href="#pronampe" id="tbPro" role="tab">Pronampe — negociação</a>
+</nav>
+</header>
+<style>
+header{padding-bottom:0}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;display:flex;align-items:center;min-height:46px;padding:0 16px;font-weight:700;color:var(--mut);text-decoration:none;border-bottom:3px solid transparent}
+.tabs a[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+</style>
+<div id="v-rev">
+
+<style>
+main .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;padding-block:24px 8px;align-items:start}
+@media(max-width:900px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px;margin:0 0 16px}
+legend{font-weight:700;padding:0 6px;font-size:17px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px 14px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-bottom:10px}
+label input,label select{display:block;width:100%;margin-top:5px;min-height:44px;padding:8px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+label small{display:block;font-weight:500;font-size:13px;margin-top:4px}
+.tar{display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.tar:first-of-type{border-top:0}
+.tar span{font-weight:600;font-size:15px}
+.tar input[type=text]{min-height:44px;padding:8px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);margin:0;cursor:pointer;min-height:44px}
+.chk input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+.sample{font-size:13px;color:var(--mut);margin:-4px 0 14px}
+.ex{font-size:13px;color:var(--mut);margin:2px 0 12px}
+.ex a{color:var(--slate)}
+</style>
+<main><div class="wrap">
+<form id="f" autocomplete="off">
+  <p class="sample" id="sampleNote">Preenchido com valores de exemplo — substitua pelos dados do contrato.</p>
+
+  <fieldset>
+    <legend>Contrato</legend>
+    <div class="g">
+      <label>Modalidade
+        <select id="mod">
+          <option>Financiamento de veículo — PF</option>
+          <option>Crédito pessoal não consignado — PF</option>
+          <option>Crédito consignado — PF</option>
+          <option>Cheque especial — PF</option>
+          <option>Cartão de crédito rotativo — PF</option>
+          <option>Capital de giro — PJ</option>
+          <option>Outra</option>
+        </select>
+      </label>
+      <label>Data do contrato<input type="date" id="dt"></label>
+      <label>Valor financiado (R$)<input type="text" inputmode="decimal" id="pv"><small>Com as tarifas financiadas incluídas</small></label>
+      <label>Prazo (meses)<input type="text" inputmode="numeric" id="n"></label>
+      <label>Parcela contratada (R$)<input type="text" inputmode="decimal" id="pmt"><small>Em branco: calcula pela taxa</small></label>
+      <label>Parcelas já pagas<input type="text" inputmode="numeric" id="k"></label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Taxas de juros</legend>
+    <div class="g">
+      <label>Taxa contratada (% a.m.)<input type="text" inputmode="decimal" id="im"></label>
+      <label>Taxa contratada (% a.a.)<input type="text" inputmode="decimal" id="ia"><small>Para conferir a capitalização</small></label>
+      <label>Taxa média Bacen (% a.m.)<input type="text" inputmode="decimal" id="tm"><small>Mesma modalidade e mês do contrato</small></label>
+    </div>
+    <p class="ex">Consulte a série da modalidade em <a href="https://www.bcb.gov.br/estatisticas/txjuros" target="_blank" rel="noopener">bcb.gov.br/estatisticas/txjuros</a> ou no SGS do Banco Central.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Tarifas e encargos financiados</legend>
+    <div id="tars"></div>
+    <p class="ex">Marque o que será excluído da base. O valor sai do saldo financiado e os juros sobre ele somem junto.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Critérios do recálculo</legend>
+    <div class="g">
+      <label>Método
+        <select id="met">
+          <option value="price">Price (juros compostos)</option>
+          <option value="gauss">Gauss (juros simples)</option>
+        </select>
+      </label>
+      <label>Aplicar taxa média
+        <select id="apl">
+          <option value="abus">Só se a taxa for abusiva</option>
+          <option value="sempre">Sempre</option>
+          <option value="nunca">Nunca (só tarifas)</option>
+        </select>
+      </label>
+      <label>Limite de abusividade (× média)<input type="text" inputmode="decimal" id="lim"><small>1,5 é o critério mais usado nos tribunais</small></label>
+      <label>Correção monetária (% a.m.)<input type="text" inputmode="decimal" id="cm"><small>Média do índice; 0 = valores nominais</small></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="dob"> Repetição em dobro (art. 42, parágrafo único, CDC)</label>
+  </fieldset>
+</form>
+
+<style>
+#res,.res{position:sticky;top:16px}
+@media(max-width:900px){#res,.res{position:static}}
+.key{background:var(--yel);color:var(--yink);border-radius:16px;padding:22px 22px 20px}
+.key h2{font-size:15px;font-weight:700}
+.big{font-size:clamp(38px,5.4vw,54px);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:6px 0 4px;overflow-wrap:anywhere}
+.key p{margin:0;font-size:15px}
+.key .row{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(16,20,24,.18);font-size:14px}
+.key .row b{display:block;font-size:19px}
+.blk{border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+.blk h3{font-size:16px;font-weight:700;margin-bottom:10px}
+.bar{margin:8px 0}
+.bar .t{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.bar .t b{white-space:nowrap}
+.bar .tr{height:12px;background:var(--panel);border-radius:6px;margin-top:4px;position:relative}
+.bar .fl{height:100%;border-radius:6px;background:var(--slate)}
+.bar .fl.c{background:var(--ink)}
+.bar .fl.r{background:var(--red)}
+.mk{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red)}
+.ver{display:inline-block;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;margin-bottom:6px}
+.ver.no{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.ver.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.blk p{margin:6px 0 0;font-size:15px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}
+.kv span{color:var(--mut)}
+.kv b{text-align:end}
+.kv .tot{border-top:1px solid var(--line);padding-top:6px}
+</style>
+<aside id="res" aria-live="polite">
+  <div class="key">
+    <h2 id="kLab">Pago a maior até agora</h2>
+    <div class="big" id="kVal">—</div>
+    <p id="kSub"></p>
+    <div class="row">
+      <div>Diferença por parcela<b id="kDif">—</b></div>
+      <div>Economia no contrato todo<b id="kEco">—</b></div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h3>Juros: contrato × mercado</h3>
+    <div id="vAb"></div>
+    <div id="bTx"></div>
+    <p id="pCap"></p>
+  </div>
+
+  <div class="blk">
+    <h3>Parcela</h3>
+    <div id="bPm"></div>
+  </div>
+
+  <div class="blk">
+    <h3>Situação do contrato</h3>
+    <div class="kv" id="sit"></div>
+  </div>
+</aside>
+</div></main>
+
+<style>
+section{padding-block:28px 8px}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}
+.hd h2{font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-.01em}
+.hd p{margin:4px 0 0;color:var(--mut);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:700;background:var(--panel);position:sticky;top:0}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:start}
+tr.fut td{color:var(--mut)}
+tfoot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
+.tw{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:14px}
+.msg{font-size:14px;color:var(--ok);min-height:20px;margin-top:6px}
+</style>
+<section><div class="wrap">
+  <div class="hd">
+    <div>
+      <h2>Demonstrativo parcela a parcela</h2>
+      <p>Pronto para colar na planilha ou na petição.</p>
+    </div>
+    <div class="acts">
+      <button class="btn" id="cpTxt" type="button">Copiar resumo</button>
+      <button class="btn pri" id="cpTab" type="button">Copiar tabela</button>
+    </div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="tw scroll">
+    <table>
+      <thead><tr><th>Nº</th><th>Vencimento</th><th>Parcela contratada</th><th>Parcela recalculada</th><th>Diferença</th><th>Diferença atualizada</th></tr></thead>
+      <tbody id="tb"></tbody>
+      <tfoot id="tf"></tfoot>
+    </table>
+  </div>
+</div></section>
+
+<style>
+.fund{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:4px}
+.fund div{background:var(--panel);border-radius:14px;padding:16px 18px}
+.fund b{display:block;font-size:15px;margin-bottom:4px}
+.fund p{margin:0;font-size:15px;color:var(--mut)}
+footer{margin-top:28px;border-top:1px solid var(--line)}
+footer .wrap{padding-block:18px 32px;font-size:13px;color:var(--mut)}
+</style>
+<section><div class="wrap">
+  <div class="hd"><div><h2>Fundamentos de referência</h2><p>Base usada nos critérios acima. Confira a redação atual antes de citar.</p></div></div>
+  <div class="fund">
+    <div><b>Taxa média como referencial</b><p>REsp 1.061.530/RS (repetitivo): juros acima de 12% a.a. não são abusivos por si; a revisão exige abusividade demonstrada no caso, com a taxa média do Bacen como parâmetro. O STJ não fixa um múltiplo — o 1,5× vem da prática dos tribunais.</p></div>
+    <div><b>Capitalização</b><p>Súmula 539/STJ: permitida em periodicidade inferior à anual nos contratos do SFN posteriores a 31/3/2000, se pactuada. Súmula 541/STJ: taxa anual maior que 12× a mensal já basta como pactuação.</p></div>
+    <div><b>Tarifas</b><p>Tema 618/620 e Súmula 566: TAC e TEC indevidas após 30/4/2008; cadastro só no início do relacionamento. Tema 958: avaliação e registro válidas se o serviço foi prestado e o valor não for excessivo.</p></div>
+    <div><b>Seguro e devolução</b><p>Tema 972: o consumidor não pode ser obrigado a contratar seguro com a instituição ou seguradora indicada. Dobro do art. 42 do CDC: EAREsp 676.608/RS dispensa má-fé, com modulação temporal — verifique as datas das cobranças.</p></div>
+  </div>
+</div></section>
+</div>
+
+<div id="v-pro" hidden>
+<main><div class="wrap">
+<form id="fp" autocomplete="off">
+  <p class="sample" id="pNote">Preenchido com valores de exemplo — substitua pelos dados do contrato.</p>
+  <fieldset>
+    <legend>Contrato Pronampe</legend>
+    <div class="g">
+      <label>Data da contratação<input type="date" id="p_dt"></label>
+      <label>Valor contratado (R$)<input type="text" inputmode="decimal" id="p_pv"></label>
+      <label>Prazo total (meses)<input type="text" inputmode="numeric" id="p_n"></label>
+      <label>Carência original (meses)<input type="text" inputmode="numeric" id="p_c"></label>
+      <label>Spread contratado (% a.a.)<input type="text" inputmode="decimal" id="p_sp"><small>Somado à Selic; teto legal de 6%</small></label>
+      <label>Selic atual (% a.a.)<input type="text" inputmode="decimal" id="p_sel"><small>13,75% desde set/2026</small></label>
+      <label>Parcelas de amortização pagas<input type="text" inputmode="numeric" id="p_k"></label>
+      <label>Saldo devedor atual (R$)<input type="text" inputmode="decimal" id="p_sd"><small>Do extrato; em branco, estimamos</small></label>
+      <label>Valor em atraso (R$)<input type="text" inputmode="decimal" id="p_at"></label>
+      <label>Situação
+        <select id="p_sit">
+          <option value="dia">Em dia</option>
+          <option value="atraso">Em atraso</option>
+          <option value="honra">Honrado pelo FGO</option>
+        </select>
+      </label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Proposta de alongamento</legend>
+    <div class="g">
+      <label>Nova carência (meses)<input type="text" inputmode="numeric" id="p_nc"></label>
+      <label>Juros na carência
+        <select id="p_jc">
+          <option value="cap">Capitalizar no saldo</option>
+          <option value="pag">Pagar mês a mês</option>
+        </select>
+      </label>
+      <label>Prazo de amortização (meses)<input type="text" inputmode="numeric" id="p_nt"></label>
+      <label>Prazo máximo do programa (meses)<input type="text" inputmode="numeric" id="p_max"><small>72 na regra geral; confira a da operação</small></label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Acordo após honra do FGO</legend>
+    <div class="g">
+      <label>Desconto oferecido (%)<input type="text" inputmode="decimal" id="p_ds"><small>O BB chega a 90% nas honradas</small></label>
+      <label>Forma
+        <select id="p_fm">
+          <option value="vista">À vista</option>
+          <option value="parc">Parcelado</option>
+        </select>
+      </label>
+      <label>Parcelas do acordo<input type="text" inputmode="numeric" id="p_an"></label>
+      <label>Juros do acordo (% a.m.)<input type="text" inputmode="decimal" id="p_ar"></label>
+    </div>
+  </fieldset>
+</form>
+
+<aside class="res" aria-live="polite">
+  <div class="key">
+    <h2 id="pkLab">Nova parcela no alongamento</h2>
+    <div class="big" id="pkVal">—</div>
+    <p id="pkSub"></p>
+    <div class="row">
+      <div>Parcela atual estimada<b id="pkAt">—</b></div>
+      <div>Base da negociação<b id="pkB">—</b></div>
+    </div>
+  </div>
+  <div class="blk">
+    <h3>Teto de juros do programa</h3>
+    <div id="pTeto"></div>
+  </div>
+  <div class="blk">
+    <h3>Cenários lado a lado</h3>
+    <div id="pBars"></div>
+  </div>
+  <div class="blk">
+    <h3>Detalhes</h3>
+    <div class="kv" id="pKv"></div>
+    <p id="pWarn"></p>
+  </div>
+</aside>
+</div></main>
+
+<section><div class="wrap">
+  <div class="hd">
+    <div>
+      <h2>Cronograma do alongamento</h2>
+      <p>Carência e amortização mês a mês, a partir do próximo mês.</p>
+    </div>
+    <div class="acts">
+      <button class="btn" id="pcTxt" type="button">Copiar proposta</button>
+      <button class="btn pri" id="pcTab" type="button">Copiar tabela</button>
+    </div>
+  </div>
+  <div class="msg" id="pMsg"></div>
+  <div class="tw scroll">
+    <table>
+      <thead><tr><th>Mês</th><th>Vencimento</th><th>Fase</th><th>Prestação</th><th>Juros</th><th>Amortização</th><th>Saldo</th></tr></thead>
+      <tbody id="ptb"></tbody>
+      <tfoot id="ptf"></tfoot>
+    </table>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="hd"><div><h2>Regras de referência</h2><p>Verifique a regra vigente na data de cada operação.</p></div></div>
+  <div class="fund">
+    <div><b>Teto de juros</b><p>Lei 13.999/2020, art. 3º, I (redação da Lei 14.161/2021): taxa anual máxima igual à Selic mais até 6%. Spread acima disso é cobrança fora do programa.</p></div>
+    <div><b>Prazo e carência</b><p>Regra geral de 72 meses com carência. A MP 1.355/2026 ampliou temporariamente para 96 meses e 24 de carência, permitindo capitalizar os juros na carência; com o fim da vigência, vale a regra da data da operação.</p></div>
+    <div><b>Renegociação no banco</b><p>Alongamento depende da política da instituição; a Caixa, por exemplo, não renegocia contratos em pausa, em carência ou já honrados pelo FGO.</p></div>
+    <div><b>Depois da honra</b><p>Lei 14.995/2024 autorizou a renegociação das operações inadimplidas após a honra pelo FGO. O BB passou a oferecer descontos de até 90% nessas dívidas. A dívida não é perdoada pela honra.</p></div>
+  </div>
+</div></section>
+</div>
+
+<footer><div class="wrap">Cálculo estimativo para análise preliminar e instrução de inicial; não substitui perícia contábil. Método Gauss: adotado por parte dos peritos e da doutrina, com aceitação variável nos tribunais.</div></footer>
+
+<script src="js/revisional.js"></script>
+<script src="js/pronampe.js"></script>
+</body>
+</html>
