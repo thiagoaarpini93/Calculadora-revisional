@@ -80,6 +80,9 @@ label small{display:block;font-weight:500;font-size:13px;margin-top:4px}
 .drop:hover,.drop.on{border-color:var(--slate)}
 .drop:focus-within{outline:3px solid var(--slate);outline-offset:2px}
 .drop input{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0;min-height:0;border:0}
+.paste{margin:0 0 10px}
+.paste summary{cursor:pointer;font-weight:700;font-size:15px;min-height:36px;display:flex;align-items:center}
+.paste textarea{display:block;width:100%;margin:6px 0 8px;padding:10px 12px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
 .dl{list-style:none;margin:0;padding:0}
 .dl li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .dl li>div{flex:1 1 220px}
@@ -90,7 +93,7 @@ label small{display:block;font-weight:500;font-size:13px;margin-top:4px}
 .sg{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0}
 .sgh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 .sgh b{overflow-wrap:anywhere}
-.sgh{cursor:pointer;list-style:none}.sgh::-webkit-details-marker{display:none}
+.sgh{cursor:pointer;list-style:none}.sgh .acts{gap:6px}.sgh .btn{min-height:40px;padding:0 12px;font-size:14px}.sgh::-webkit-details-marker{display:none}
 .sgh b::before{content:"▸ ";color:var(--mut)}details[open]>.sgh b::before{content:"▾ "}
 .sr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .sr>div{flex:1}
@@ -109,7 +112,11 @@ input.fromdoc,select.fromdoc{border-color:var(--slate)!important;background:colo
     <legend>Documentos do contrato</legend>
     <label class="drop"><input type="file" multiple accept=".pdf,.txt,application/pdf,text/plain,image/*">
       <b>Anexar contrato, extrato ou boleto</b>
-      <span>Arraste os arquivos para cá ou clique para escolher. PDF, imagem ou texto.</span></label>
+      <span>Arraste os arquivos para cá ou clique para escolher. PDF (inclusive escaneado), foto ou texto. Os campos são preenchidos automaticamente.</span></label>
+    <details class="paste"><summary>Ou cole o texto do contrato</summary>
+      <textarea rows="5" aria-label="Texto do contrato" placeholder="Copie o texto do contrato, do extrato ou do e-mail do banco e cole aqui."></textarea>
+      <button type="button" class="btn pri" data-a="paste">Ler texto colado</button>
+    </details>
     <ul class="dl"></ul>
     <div class="sug"></div>
     <p class="ex">Os arquivos são lidos só neste navegador e não são enviados para nenhum servidor. Ao recarregar a página, anexe de novo.</p>
@@ -296,7 +303,11 @@ footer .wrap{padding-block:18px 32px;font-size:13px;color:var(--mut)}
     <legend>Documentos do contrato</legend>
     <label class="drop"><input type="file" multiple accept=".pdf,.txt,application/pdf,text/plain,image/*">
       <b>Anexar contrato, extrato ou boleto</b>
-      <span>Arraste os arquivos para cá ou clique para escolher. PDF, imagem ou texto.</span></label>
+      <span>Arraste os arquivos para cá ou clique para escolher. PDF (inclusive escaneado), foto ou texto. Os campos são preenchidos automaticamente.</span></label>
+    <details class="paste"><summary>Ou cole o texto do contrato</summary>
+      <textarea rows="5" aria-label="Texto do contrato" placeholder="Copie o texto do contrato, do extrato ou do e-mail do banco e cole aqui."></textarea>
+      <button type="button" class="btn pri" data-a="paste">Ler texto colado</button>
+    </details>
     <ul class="dl"></ul>
     <div class="sug"></div>
     <p class="ex">Os arquivos são lidos só neste navegador e não são enviados para nenhum servidor. Ao recarregar a página, anexe de novo.</p>

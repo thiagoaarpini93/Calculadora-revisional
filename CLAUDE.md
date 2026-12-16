@@ -25,13 +25,14 @@ Ferramenta jurídica do escritório para revisionais bancárias e negociação d
 - Acordo pós-honra FGO: (saldo + atraso) × (1 − desconto), à vista ou Price na taxa do acordo.
 
 ## Documentos anexados (`js/documentos.js`)
-- pdf.js 3.11.174 (UMD) carregado sob demanda do cdnjs; texto extraído por página.
+- Bibliotecas embutidas em `vendor/` (sem CDN): pdf.js 3.11.174 rodando na própria página (worker carregado como script) e tesseract.js 5.1.1 para OCR em português.
+- O modelo de português do OCR fica em `vendor/tesseract/lang/por.js` (base64) e é entregue ao worker sem fetch: quadros isolados (artefato do Claude) bloqueiam fetch por CORS.
+- PDF com texto: extração direta. PDF escaneado ou foto: OCR página a página. Também aceita texto colado.
 - Extração por regex sobre o texto em minúsculas e sem acento (`fold`, mesmo comprimento do original para os trechos).
-- Nunca preenche sozinho: mostra valor + trecho + página e o usuário clica em "Usar" ou "Preencher todos".
+- Ao anexar, preenche automaticamente o que encontrar (limpa o exemplo antes), mostra valor + trecho + página e oferece "Desfazer". Avisa os campos que o contrato não traz (taxa média Bacen, parcelas pagas).
 - Arquivos ficam só em memória; não persistem nem saem do navegador.
 
 ## Ideias de próximos passos
-- OCR (tesseract.js) para contratos digitalizados.
 - Buscar a taxa média do Bacen pela API do SGS (`api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados`) por modalidade e mês do contrato — exige conferir os códigos das séries.
 - Buscar a Selic vigente automaticamente (série SGS 432).
 - Correção por índice oficial mês a mês (IPCA/INPC) e juros de mora a partir da citação.

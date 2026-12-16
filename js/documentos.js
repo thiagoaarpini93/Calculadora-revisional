@@ -1,8 +1,7 @@
-// Documentos anexados: leitura lado a lado e sugestão de preenchimento a partir do texto.
+// Documentos anexados: leitura lado a lado e preenchimento a partir do texto (PDF, OCR de escaneados e imagens, texto colado).
 // Tudo roda no navegador; nenhum arquivo é enviado para servidor.
 {
 const $=id=>document.getElementById(id);
-const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Minúsculas sem acento, mantendo o mesmo comprimento do texto original (os índices batem).
 const fold=s=>Array.from(s,c=>(c.normalize('NFD')[0]||c).toLowerCase()).join('');
@@ -101,14 +100,43 @@ const RULES={
   ]
 };
 
+// Campos que o contrato normalmente não traz, mas sem os quais o resultado fica zerado.
+const REQ={rev:[['tm','taxa média Bacen (% a.m.)'],['k','parcelas já pagas']],pro:[['p_k','parcelas de amortização pagas']]};
+
 // ---------- leitura dos arquivos ----------
+// Bibliotecas servidas junto com a página (pasta vendor/), sem depender de CDN.
+const BASE=new URL('vendor/',document.baseURI).href;
+function script(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('não foi possível carregar '+src.split('/').pop()));document.head.appendChild(s)})}
 let pdfLib=null;
 function loadPdf(){
-  if(pdfLib)return pdfLib;
-  pdfLib=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';
-    s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';ok(window.pdfjsLib)};
-    s.onerror=()=>{pdfLib=null;ko(new Error('leitor de PDF indisponível'))};document.head.appendChild(s)});
+  // o worker roda na própria página (window.pdfjsWorker): funciona também em quadros isolados
+  if(!pdfLib)pdfLib=(async()=>{await script(BASE+'pdfjs/pdf.min.js');await script(BASE+'pdfjs/pdf.worker.min.js');
+    const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=BASE+'pdfjs/pdf.worker.min.js';return lib})().catch(e=>{pdfLib=null;throw e});
   return pdfLib;
+}
+let ocrW=null,ocrCb=null,ocrQ=Promise.resolve();
+function loadOcr(){
+  // O worker é um blob: carrega o modelo de português como script (sem fetch, que quadros isolados bloqueiam)
+  // e entrega esses bytes quando o Tesseract pede o arquivo .traineddata.
+  if(!ocrW)ocrW=(async()=>{await script(BASE+'tesseract/tesseract.min.js');
+    const boot='importScripts('+JSON.stringify(BASE+'tesseract/lang/por.js')+');'+
+      'const _f=self.fetch;self.fetch=function(u){if(String(u).indexOf("por.traineddata")>=0){const b=atob(self.TESS_POR),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return Promise.resolve(new Response(a))}return _f.apply(this,arguments)};'+
+      'importScripts('+JSON.stringify(BASE+'tesseract/worker.min.js')+');';
+    return window.Tesseract.createWorker('por',1,{workerPath:URL.createObjectURL(new Blob([boot],{type:'text/javascript'})),workerBlobURL:false,
+      corePath:BASE+'tesseract/core/',langPath:BASE+'tesseract/lang',cacheMethod:'none',
+      logger:m=>{if(ocrCb)ocrCb(m)},errorHandler:e=>{if(ocrCb)ocrCb({status:'error',error:e})}})})().catch(e=>{ocrW=null;throw e});
+  return ocrW;
+}
+// Reconhecimento de texto em imagem (OCR), um de cada vez. Desiste se ficar 60 s sem avançar.
+function ocr(img,onp){
+  const run=ocrQ.then(()=>new Promise((ok,ko)=>{
+    let last=Date.now(),done=false;
+    const stop=e=>{if(done)return;done=true;clearInterval(t);ocrCb=null;if(e){const w=ocrW;ocrW=null;if(w)w.then(x=>x.terminate()).catch(()=>{});ko(e)}};
+    const t=setInterval(()=>{if(Date.now()-last>60000)stop(new Error('a leitura por OCR não respondeu; tente de novo ou preencha à mão'))},2000);
+    ocrCb=m=>{last=Date.now();if(m.status==='error')stop(new Error('falha no OCR: '+m.error));else if(m.status==='recognizing text')onp(m.progress)};
+    loadOcr().then(w=>{last=Date.now();return w.recognize(img)}).then(r=>{stop();ok(r.data.text)},e=>stop(e instanceof Error?e:new Error(String(e))));
+  }));
+  ocrQ=run.catch(()=>{});return run;
 }
 async function pageText(page){
   const tc=await page.getTextContent();let s='',px=null,py=null;
@@ -116,73 +144,107 @@ async function pageText(page){
     if(px!==null&&(Math.abs(y-py)>2||x>px+1))s+=' ';s+=it.str;px=x+it.width;py=y;if(it.hasEOL){s+=' ';px=null}}
   return s.replace(/\s+/g,' ').trim();
 }
+async function pageImage(page){
+  const v=page.getViewport({scale:1}),sc=Math.min(2.5,2200/v.width),vp=page.getViewport({scale:sc});
+  const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  await page.render({canvasContext:g,viewport:vp}).promise;return c;
+}
+const PG=t=>{t=String(t||'').replace(/\s+/g,' ').trim();return {raw:t,f:fold(t)}};
 const docs=[];let seq=0;
-const KIND=f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)?'pdf':/^image\//.test(f.type)?'img':/^text\//.test(f.type)||/\.(txt|csv)$/i.test(f.name)?'txt':null;
+const KIND=f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)?'pdf':/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)?'img':/^text\//.test(f.type)||/\.(txt|csv)$/i.test(f.name)?'txt':null;
+const pct=p=>Math.round((p||0)*100)+'%';
 
 async function add(tab,file){
   const d={id:++seq,tab,name:file.name,kind:KIND(file),pages:[],status:'Lendo…',sug:[]};
   docs.push(d);render(tab);
+  const say=t=>{d.status=t;render(tab)};
   try{
     if(!d.kind)throw new Error('formato não suportado — use PDF, imagem ou texto (Word: salve como PDF)');
-    if(d.kind==='img'){d.url=URL.createObjectURL(file);d.status='Imagem: leia no painel e preencha à mão.'}
-    else if(d.kind==='txt'){const t=(await file.text()).replace(/\s+/g,' ').trim();d.pages=[{raw:t,f:fold(t)}]}
+    if(d.kind==='img'){
+      d.url=URL.createObjectURL(file);say('Lendo o texto da imagem… (a primeira leitura demora um pouco mais)');
+      d.ocr=true;d.pages=[PG(await ocr(file,p=>say('Lendo o texto da imagem… '+pct(p))))];
+    }else if(d.kind==='txt'){d.pages=[PG(await file.text())]}
     else{
       const lib=await loadPdf();
       d.pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
-      for(let i=1;i<=d.pdf.numPages;i++){const t=await pageText(await d.pdf.getPage(i));d.pages.push({raw:t,f:fold(t)})}
-    }
-    if(d.kind!=='img'){
-      const chars=d.pages.reduce((a,p)=>a+p.raw.length,0);
-      const n=d.kind==='pdf'?d.pdf.numPages+(d.pdf.numPages>1?' páginas':' página'):'texto';
-      if(chars<40*d.pages.length)d.status=n+' · digitalizado, sem texto selecionável: leia no painel e preencha à mão.';
-      else{
-        for(const r of RULES[tab]){const v=r.f(d.pages);if(v)d.sug.push(Object.assign({id:r.id,l:r.l},v))}
-        const other=tab==='rev'?/pronampe/.test(d.pages.map(p=>p.f).join(' ')):false;
-        d.status=n+' · '+(d.sug.length?d.sug.length+(d.sug.length>1?' dados encontrados':' dado encontrado'):'nenhum dado reconhecido; use a busca no painel')+(other?' · parece ser um contrato Pronampe: anexe também na aba Pronampe':'');
+      const N=d.pdf.numPages;
+      for(let i=1;i<=N;i++)d.pages.push(PG(await pageText(await d.pdf.getPage(i))));
+      if(d.pages.reduce((a,p)=>a+p.raw.length,0)<40*N){
+        // PDF escaneado: lê cada página por OCR
+        d.ocr=true;
+        for(let i=1;i<=N;i++){
+          say(`Documento escaneado: lendo a página ${i} de ${N}…`);
+          const c=await pageImage(await d.pdf.getPage(i));
+          d.pages[i-1]=PG(await ocr(c,p=>say(`Documento escaneado: lendo a página ${i} de ${N}… ${pct(p)}`)));
+        }
       }
     }
+    const n=d.kind==='pdf'?d.pdf.numPages+(d.pdf.numPages>1?' páginas':' página'):d.kind==='img'?'imagem':'texto';
+    for(const r of RULES[tab]){const v=r.f(d.pages);if(v)d.sug.push(Object.assign({id:r.id,l:r.l},v))}
+    const other=tab==='rev'&&/pronampe/.test(d.pages.map(p=>p.f).join(' '));
+    if(d.sug.length){fill(tab,d);d.shut=true}
+    const falta=(REQ[tab]||[]).filter(([id])=>!curVal(id).trim()).map(([,l])=>l);
+    d.status=n+(d.ocr?' · lido por OCR':'')+' · '+(d.sug.length?d.sug.length+(d.sug.length>1?' campos preenchidos — confira abaixo':' campo preenchido — confira abaixo'):'nenhum dado reconhecido; abra em "Ver ao lado" e use a busca')+(d.sug.length&&falta.length?' · falta preencher à mão: '+falta.join(', '):'')+(other?' · parece ser um contrato Pronampe: anexe também na aba Pronampe':'');
   }catch(e){d.err=true;d.status=/password/i.test(e&&e.name||'')?'PDF protegido por senha: abra no leitor do computador, salve sem senha e anexe de novo.':'Não foi possível ler: '+(e&&e.message||e)}
   render(tab);
   if(!$('dv').hidden&&cur&&cur.id===d.id)open(d);
 }
 
-// ---------- área de anexos e sugestões ----------
+// ---------- área de anexos e preenchimento ----------
 function cell(id){return $(id)}
 function curVal(id){const e=cell(id);return e?e.value:''}
-function apply(d,s){
-  const e=cell(s.id);if(!e)return;
-  e.value=s.v;e.classList.add('fromdoc');e.title=`Preenchido a partir de ${d.name}, p. ${s.page}`;
+function set(id,v,title){
+  const e=cell(id);if(!e)return;
+  e.value=v;e.classList.toggle('fromdoc',!!title);e.title=title||'';
   e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));
 }
+const apply=(d,s)=>set(s.id,s.v,`Preenchido a partir de ${d.name}, p. ${s.page}`);
+// Preenche tudo o que foi encontrado; se o formulário estava com o exemplo, limpa antes para não misturar.
+function fill(tab,d){
+  const note=$(tab==='rev'?'sampleNote':'pNote');
+  if(note&&!note.hidden)$('bReset').click();
+  d.prev={};for(const s of d.sug){d.prev[s.id]=curVal(s.id);apply(d,s)}
+}
+function undo(d){for(const [id,v] of Object.entries(d.prev||{}))set(id,v,'');d.prev=null}
 function render(tab){
   const box=$('docs-'+tab);const list=docs.filter(d=>d.tab===tab);
   box.querySelector('.dl').innerHTML=list.map(d=>`<li data-id="${d.id}"><div><b>${esc(d.name)}</b><small class="${d.err?'er':''}">${esc(d.status)}</small></div>
     <span class="acts">${d.err?'':`<button type="button" class="btn" data-a="ver">Ver ao lado</button>`}<button type="button" class="btn" data-a="rm" aria-label="Remover ${esc(d.name)}">Remover</button></span></li>`).join('');
-  box.querySelector('.sug').innerHTML=list.filter(d=>d.sug.length).map(d=>`<details class="sg" data-id="${d.id}"${d.shut?'':' open'}>
-    <summary class="sgh"><b>Encontrado em ${esc(d.name)} (${d.sug.length})</b><button type="button" class="btn pri" data-a="all">Preencher todos</button></summary>
+  box.querySelector('.sug').innerHTML=list.filter(d=>d.sug.length).map(d=>{
+    const off=d.sug.filter(s=>curVal(s.id)!==s.v).length;
+    return `<details class="sg" data-id="${d.id}"${d.shut?'':' open'}>
+    <summary class="sgh"><b>Dados lidos de ${esc(d.name)} (${d.sug.length})</b><span class="acts">${d.prev?'<button type="button" class="btn" data-a="undo">Desfazer</button>':''}${off?`<button type="button" class="btn pri" data-a="all">Preencher todos</button>`:''}</span></summary>
     ${d.sug.map((s,i)=>{const same=curVal(s.id)===s.v;return `<div class="sr"><div><span>${esc(s.l)}</span> <b>${esc(s.show)}</b>
       <small><button type="button" class="lk" data-a="pg" data-p="${s.page}">p. ${s.page}</button> ${s.snip}</small></div>
-      ${same?'<em>No formulário</em>':`<button type="button" class="btn" data-a="use" data-i="${i}">Usar</button>`}</div>`}).join('')}
-    <p class="ex">Confira cada valor no trecho do documento antes de usar. A leitura automática pode errar em contratos com layout incomum.</p></details>`).join('');
+      ${same?'<em>Preenchido</em>':`<button type="button" class="btn" data-a="use" data-i="${i}">Usar</button>`}</div>`}).join('')}
+    <p class="ex">Confira cada valor no trecho do documento. A leitura automática pode errar em contratos com layout incomum${d.ocr?' e, nos escaneados, trocar dígitos':''}.</p></details>`}).join('');
   for(const x of box.querySelectorAll('details.sg'))x.addEventListener('toggle',()=>{const d=docs.find(y=>y.id===+x.dataset.id);if(d)d.shut=!x.open});
   sel();
 }
 for(const tab of ['rev','pro']){
-  const box=$('docs-'+tab),inp=box.querySelector('input[type=file]'),drop=box.querySelector('.drop');
+  const box=$('docs-'+tab),inp=box.querySelector('input[type=file]'),drop=box.querySelector('.drop'),ta=box.querySelector('textarea');
   inp.addEventListener('change',e=>{e.stopPropagation();for(const f of inp.files)add(tab,f);inp.value=''});
-  inp.addEventListener('input',e=>e.stopPropagation());
+  for(const el of [inp,ta])el.addEventListener('input',e=>e.stopPropagation());
+  ta.addEventListener('change',e=>e.stopPropagation());
   for(const ev of ['dragenter','dragover'])drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('on')});
   for(const ev of ['dragleave','drop'])drop.addEventListener(ev,()=>drop.classList.remove('on'));
   drop.addEventListener('drop',e=>{e.preventDefault();for(const f of e.dataTransfer.files)add(tab,f)});
   box.addEventListener('click',e=>{
     const b=e.target.closest('button[data-a]');if(!b)return;
-    const d=docs.find(x=>x.id===+b.closest('[data-id]').dataset.id);if(!d)return;
     const a=b.dataset.a;
+    if(a==='paste'){const t=ta.value.trim();if(!t){ta.focus();return}
+      const k=docs.filter(x=>x.tab===tab&&/^Texto colado/.test(x.name)).length;
+      add(tab,new File([t],'Texto colado'+(k?' '+(k+1):'')+'.txt',{type:'text/plain'}));ta.value='';return}
+    const host=b.closest('[data-id]');if(!host)return;
+    const d=docs.find(x=>x.id===+host.dataset.id);if(!d)return;
+    if(b.closest('summary'))e.preventDefault();
     if(a==='rm'){docs.splice(docs.indexOf(d),1);if(d.url)URL.revokeObjectURL(d.url);if(d.pdf)d.pdf.destroy();if(cur===d)close();render(tab)}
     else if(a==='ver')open(d);
     else if(a==='pg')open(d,+b.dataset.p);
     else if(a==='use'){apply(d,d.sug[+b.dataset.i]);render(tab)}
-    else if(a==='all'){e.preventDefault();for(const s of d.sug)apply(d,s);d.shut=true;render(tab)}
+    else if(a==='all'){fill(tab,d);d.shut=true;render(tab)}
+    else if(a==='undo'){undo(d);render(tab)}
   });
   // o usuário editou o campo: tira a marca de "veio do documento" e atualiza o estado das sugestões
   box.closest('form').addEventListener('input',e=>{if(e.isTrusted&&e.target.classList)e.target.classList.remove('fromdoc');if(docs.some(d=>d.tab===tab&&d.sug.length))render(tab)});
