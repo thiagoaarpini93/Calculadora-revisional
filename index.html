@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calculadora revisional bancária</title>
-<meta name="claude:search" content="Calculadora revisional bancária para advogados: compara a taxa de juros do contrato com a taxa média de mercado do Banco Central, recalcula a parcela pelos métodos Price ou Gauss e exclui tarifas financiadas. Mostra o valor pago a maior, em dobro e atualizado, e um demonstrativo parcela a parcela para copiar na petição. Tem também uma aba de negociação do Pronampe, que simula alongamento com carência, confere o teto Selic mais 6% e calcula acordo com desconto após a honra do FGO.">
+<meta name="claude:search" content="Calculadora revisional bancária para advogados: compara a taxa de juros do contrato com a taxa média de mercado do Banco Central, recalcula a parcela pelos métodos Price ou Gauss e exclui tarifas financiadas. Aceita anexar o contrato em PDF para ler ao lado e sugerir o preenchimento dos campos. Mostra o valor pago a maior, em dobro e atualizado, e um demonstrativo parcela a parcela para copiar na petição. Tem também uma aba de negociação do Pronampe, que simula alongamento com carência, confere o teto Selic mais 6% e calcula acordo com desconto após a honra do FGO.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <style>
@@ -73,10 +73,47 @@ label small{display:block;font-weight:500;font-size:13px;margin-top:4px}
 .sample{font-size:13px;color:var(--mut);margin:-4px 0 14px}
 .ex{font-size:13px;color:var(--mut);margin:2px 0 12px}
 .ex a{color:var(--slate)}
+.docs{background:var(--panel);border-style:dashed}
+.drop{display:grid;gap:2px;justify-items:center;text-align:center;padding:18px 14px;margin:0 0 10px;border:2px dashed var(--line);border-radius:12px;background:var(--bg);cursor:pointer;color:var(--mut)}
+.drop b{color:var(--ink);font-size:16px}
+.drop span{font-weight:500}
+.drop:hover,.drop.on{border-color:var(--slate)}
+.drop:focus-within{outline:3px solid var(--slate);outline-offset:2px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0;min-height:0;border:0}
+.dl{list-style:none;margin:0;padding:0}
+.dl li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.dl li>div{flex:1 1 220px}
+.dl b{display:block;overflow-wrap:anywhere;font-size:15px}
+.dl small{display:block;font-size:13px;color:var(--mut)}
+.dl small.er{color:var(--red)}
+.dl .btn,.sr .btn{min-height:40px;padding:0 12px;font-size:14px}
+.sg{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0}
+.sgh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.sgh b{overflow-wrap:anywhere}
+.sgh{cursor:pointer;list-style:none}.sgh::-webkit-details-marker{display:none}
+.sgh b::before{content:"▸ ";color:var(--mut)}details[open]>.sgh b::before{content:"▾ "}
+.sr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.sr>div{flex:1}
+.sr span{color:var(--mut);font-weight:600}
+.sr small{display:block;font-size:13px;color:var(--mut);margin-top:2px;overflow-wrap:anywhere}
+.sr em{font-style:normal;font-size:13px;font-weight:700;color:var(--ok);white-space:nowrap}
+mark{background:color-mix(in srgb,var(--yel) 70%,transparent);color:inherit;border-radius:3px;padding:0 2px}
+.lk{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--slate);text-decoration:underline;cursor:pointer}
+input.fromdoc,select.fromdoc{border-color:var(--slate)!important;background:color-mix(in srgb,var(--slate) 10%,var(--bg))!important}
 </style>
 <main><div class="wrap">
 <form id="f" autocomplete="off">
   <p class="sample" id="sampleNote">Preenchido com valores de exemplo — substitua pelos dados do contrato.</p>
+
+  <fieldset class="docs" id="docs-rev">
+    <legend>Documentos do contrato</legend>
+    <label class="drop"><input type="file" multiple accept=".pdf,.txt,application/pdf,text/plain,image/*">
+      <b>Anexar contrato, extrato ou boleto</b>
+      <span>Arraste os arquivos para cá ou clique para escolher. PDF, imagem ou texto.</span></label>
+    <ul class="dl"></ul>
+    <div class="sug"></div>
+    <p class="ex">Os arquivos são lidos só neste navegador e não são enviados para nenhum servidor. Ao recarregar a página, anexe de novo.</p>
+  </fieldset>
 
   <fieldset>
     <legend>Contrato</legend>
@@ -255,6 +292,15 @@ footer .wrap{padding-block:18px 32px;font-size:13px;color:var(--mut)}
 <main><div class="wrap">
 <form id="fp" autocomplete="off">
   <p class="sample" id="pNote">Preenchido com valores de exemplo — substitua pelos dados do contrato.</p>
+  <fieldset class="docs" id="docs-pro">
+    <legend>Documentos do contrato</legend>
+    <label class="drop"><input type="file" multiple accept=".pdf,.txt,application/pdf,text/plain,image/*">
+      <b>Anexar contrato, extrato ou boleto</b>
+      <span>Arraste os arquivos para cá ou clique para escolher. PDF, imagem ou texto.</span></label>
+    <ul class="dl"></ul>
+    <div class="sug"></div>
+    <p class="ex">Os arquivos são lidos só neste navegador e não são enviados para nenhum servidor. Ao recarregar a página, anexe de novo.</p>
+  </fieldset>
   <fieldset>
     <legend>Contrato Pronampe</legend>
     <div class="g">
@@ -368,7 +414,41 @@ footer .wrap{padding-block:18px 32px;font-size:13px;color:var(--mut)}
 
 <footer><div class="wrap">Cálculo estimativo para análise preliminar e instrução de inicial; não substitui perícia contábil. Método Gauss: adotado por parte dos peritos e da doutrina, com aceitação variável nos tribunais.</div></footer>
 
+<style>
+#dv{position:fixed;top:0;right:0;bottom:0;width:min(600px,46vw);z-index:20;background:var(--bg);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.12);display:flex;flex-direction:column}
+#dv[hidden]{display:none}
+body.dv-open{padding-right:min(600px,46vw)}
+body.dv-open main .wrap{grid-template-columns:minmax(0,1fr)}
+body.dv-open #res,body.dv-open .res{position:static}
+@media(max-width:1000px){#dv{width:100%}body.dv-open{padding-right:0}}
+.dvh{display:flex;gap:6px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.dvh select{flex:1;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px}
+.dvh .btn{padding:0 12px}
+#dvZ{font-size:13px;color:var(--mut);min-width:40px;text-align:center}
+.dvs{padding:10px 12px;border-bottom:1px solid var(--line);max-height:38vh;overflow:auto}
+.dvs input{width:100%;min-height:44px;padding:8px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.dvs .ex{margin:8px 0 4px}
+.hit{display:block;width:100%;text-align:start;border:0;border-top:1px solid var(--line);background:none;padding:8px 2px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.hit:hover{background:var(--panel)}
+.dvb{flex:1;overflow:auto;padding:12px;background:var(--panel)}
+.pg{position:relative;width:calc(var(--z,1)*100%);margin:0 0 12px}
+.pg span{position:absolute;top:6px;left:6px;font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);padding:2px 6px;border-radius:6px}
+.pg canvas{display:block;width:100%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.dvb img{display:block;width:calc(var(--z,1)*100%);height:auto;background:#fff}
+.dvb pre{white-space:pre-wrap;font:14px/1.6 Manrope,system-ui,sans-serif;background:var(--bg);padding:14px;border-radius:10px;margin:0}
+</style>
+<aside id="dv" hidden aria-label="Documento anexado">
+  <div class="dvh">
+    <select id="dvSel" aria-label="Documento em exibição"></select>
+    <button class="btn" id="dvZo" type="button" aria-label="Diminuir zoom">−</button><span id="dvZ">100%</span><button class="btn" id="dvZi" type="button" aria-label="Aumentar zoom">+</button>
+    <button class="btn" id="dvX" type="button">Fechar</button>
+  </div>
+  <div class="dvs"><input id="dvQ" type="search" placeholder="Buscar no documento: tarifa, CET, seguro…" aria-label="Buscar no documento"><div id="dvR"></div></div>
+  <div class="dvb" id="dvB"></div>
+</aside>
+
 <script src="js/revisional.js"></script>
 <script src="js/pronampe.js"></script>
+<script src="js/documentos.js"></script>
 </body>
 </html>

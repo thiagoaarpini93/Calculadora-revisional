@@ -24,7 +24,14 @@ Ferramenta jurídica do escritório para revisionais bancárias e negociação d
 - Alongamento: carência com juros capitalizados ou pagos; depois Price no prazo informado. Alerta se prazo total desde a contratação > máximo (padrão 72).
 - Acordo pós-honra FGO: (saldo + atraso) × (1 − desconto), à vista ou Price na taxa do acordo.
 
+## Documentos anexados (`js/documentos.js`)
+- pdf.js 3.11.174 (UMD) carregado sob demanda do cdnjs; texto extraído por página.
+- Extração por regex sobre o texto em minúsculas e sem acento (`fold`, mesmo comprimento do original para os trechos).
+- Nunca preenche sozinho: mostra valor + trecho + página e o usuário clica em "Usar" ou "Preencher todos".
+- Arquivos ficam só em memória; não persistem nem saem do navegador.
+
 ## Ideias de próximos passos
+- OCR (tesseract.js) para contratos digitalizados.
 - Buscar a taxa média do Bacen pela API do SGS (`api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados`) por modalidade e mês do contrato — exige conferir os códigos das séries.
 - Buscar a Selic vigente automaticamente (série SGS 432).
 - Correção por índice oficial mês a mês (IPCA/INPC) e juros de mora a partir da citação.
